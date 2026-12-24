@@ -965,8 +965,9 @@ local function BuildMini()
     back:SetSize(24, 24)
     back:SetPoint("CENTER")
     local icon = mini:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
-    icon:SetSize(18, 18)
+    local MEDIA = "Interface\\AddOns\\!BugCompass\\Media\\"
+    icon:SetTexture(MEDIA .. "icon")
+    icon:SetSize(20, 20)
     icon:SetPoint("CENTER")
     local border = mini:CreateTexture(nil, "OVERLAY")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
@@ -983,13 +984,7 @@ local function BuildMini()
     UpdateBadge = function()
         local n, m = BugCompassDB.unread or 0, BugCompassDB.unreadOther or 0
         -- rot = CompassFamily, gelb = andere Addons
-        if n > 0 then
-            icon:SetVertexColor(1, 0.25, 0.25)
-        elseif m > 0 then
-            icon:SetVertexColor(1, 0.82, 0)
-        else
-            icon:SetVertexColor(1, 1, 1)
-        end
+        icon:SetTexture(MEDIA .. (n > 0 and "mini_red" or m > 0 and "mini_gold" or "icon"))
         count:SetText(n > 0 and tostring(n) or "")
         otherCount:SetText(m > 0 and tostring(m) or "")
     end
@@ -1018,25 +1013,6 @@ local function BuildMini()
     UpdateBadge()
 end
 
--- echte Lua-Fehler zum Prüfen; der Dateiname bestimmt, welchem Addon sie gehören
-local function Test(kind)
-    local function Chunk(addon, code)
-        return loadstring(code, "@Interface/AddOns/" .. addon .. "/Test.lua")
-    end
-    local broken = "local item = nil\nreturn item.name"
-    local run
-    if kind == "extern" then
-        run = Chunk("TestAddon", broken)
-    elseif kind == "konflikt" or kind == "conflict" then
-        local inner = Chunk("TestAddonB", broken)
-        local outer = Chunk("TestAddon", "local inner = ...\ninner()")
-        run = function() outer(inner) end
-    else
-        run = Chunk("!BugCompass", broken)
-    end
-    C_Timer.After(0, run)
-end
-
 SLASH_BUGCOMPASS1 = "/bugc"
 SLASH_BUGCOMPASS2 = "/bugcompass"
 SlashCmdList.BUGCOMPASS = function(msg)
@@ -1059,8 +1035,6 @@ SlashCmdList.BUGCOMPASS = function(msg)
         Clear(false)
         Clear(true)
         print("|cff4fc3f7BugCompass:|r " .. L.EMPTY)
-    elseif msg == "test" and C_Timer then
-        Test(rest:lower())
     else
         print("|cff4fc3f7BugCompass:|r " .. L.HELP)
     end

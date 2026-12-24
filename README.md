@@ -31,7 +31,7 @@ Nothing is sent automatically: you copy the report and post it yourself.
 
 ## Commands
 
-`/bugc` window · `/bugc report <addon> <text>` report a problem · `/bugc minimap` button on/off · `/bugc clear` empty the list · `/bugc test`, `/bugc test extern`, `/bugc test konflikt` create test errors
+`/bugc` window · `/bugc report <addon> <text>` report a problem · `/bugc minimap` button on/off · `/bugc clear` empty the list
 
 ## Report a problem / Fehler melden
 
