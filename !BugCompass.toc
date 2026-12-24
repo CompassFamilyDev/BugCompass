@@ -1,4 +1,4 @@
-## Interface: 120107, 50503, 20505, 16001, 11508
+## Interface: 120107
 ## Title: BugCompass
 ## Notes: Collects Lua errors of CompassFamily and other add-ons as a report you can post on Discord.
 ## Notes-deDE: Sammelt Lua-Fehler von CompassFamily- und anderen Addons als Bericht zum Posten im Discord.

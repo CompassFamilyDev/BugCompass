@@ -3,7 +3,7 @@
 **Collects Lua errors of your add-ons as a report you can post on Discord or GitHub.**<br>
 **Sammelt Lua-Fehler deiner Addons als Bericht zum Posten im Discord oder auf GitHub.**
 
-World of Warcraft: Retail · Classic · WoW: Forever
+World of Warcraft: Midnight · Retail
 
 ---
 

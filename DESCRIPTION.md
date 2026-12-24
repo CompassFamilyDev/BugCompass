@@ -30,7 +30,7 @@ Part of the CompassFamily.
 - Languages: English and German.
 - Works on its own or together with BugGrabber. With BugGrabber, errors with protected messages are not passed on and error floods are capped.
 - An error that stops BugCompass itself from loading cannot be collected.
-- Tested on Retail. Classic and WoW: Forever are not tested yet.
+- For Retail (Midnight).
 
 **Commands:** `/bugc` · `/bugc report <addon> <text>` · `/bugc minimap` · `/bugc clear`
 
@@ -61,7 +61,7 @@ Part of the CompassFamily.
 - Sprachen: Englisch und Deutsch.
 - Läuft allein oder zusammen mit BugGrabber. Mit BugGrabber werden Fehler mit geschützter Meldung nicht weitergegeben und Fehlerfluten begrenzt.
 - Ein Fehler, der BugCompass selbst am Laden hindert, kann nicht gesammelt werden.
-- Auf Retail getestet. Classic und WoW: Forever sind noch ungetestet.
+- Für Retail (Midnight).
 
 **Befehle:** `/bugc` · `/bugc report <Addon> <Text>` · `/bugc minimap` · `/bugc clear`
 
