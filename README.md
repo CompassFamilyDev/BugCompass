@@ -22,6 +22,7 @@ World of Warcraft: Midnight · Retail
 - Short report with game version, language and the affected add-on with its version, split into Discord-sized pages
 - Repeated errors are counted instead of listed again
 - Shift-click an item into the report box; the report shows its name and item ID
+- "Report on GitHub" gives you one link with the report already filled in; a CurseForge button shows the comments page
 - English and German
 - Works on its own or together with BugGrabber
 - With BugGrabber installed, its limits apply: errors with protected (secret) messages are not passed on, and error floods are capped

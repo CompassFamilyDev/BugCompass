@@ -406,6 +406,8 @@ local function Choices(other)
     return list
 end
 
+local reportPage -- zuletzt gezeigter Bericht
+local share = {} -- Ansicht "Link kopieren"
 local frame, box, pageText, pages, tabOwn, tabOther, content, unmute, hintText
 local prevButton, nextButton, picker, menu, input, chosen
 
@@ -457,6 +459,39 @@ local function Label(parent, color, template)
     return fs
 end
 
+-- WoW kann keine Links öffnen: die Adresse kommt markiert ins Textfeld, dann Strg+C.
+-- Bei GitHub steckt der Bericht gleich mit drin und das Formular ist schon ausgefüllt.
+local GITHUB = "https://github.com/CompassFamilyDev/BugCompass/issues/new?template=bug.yml"
+local CURSEFORGE = "https://www.curseforge.com/wow/addons/bugcompass/comments"
+local MAX_LINK = 7000 -- längere Adressen nimmt GitHub nicht mehr an
+
+local function Encode(text)
+    return (text:gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+local function Readable(page)
+    if not page or not page:find("BugCompass", 1, true) then return "" end
+    return (page:gsub("```%a*\n?", ""):gsub("%*%*", ""))
+end
+
+local function IssueLink(page)
+    local report = Readable(page)
+    if report == "" then return GITHUB end
+    local what = report:match("Report: ([^\n]+)")
+    -- Titel aus dem ersten Eintrag: [Addon Version] und die Meldung, sonst die Fehler-ID
+    local id, addon = report:match("\n(%u+%-%x%x%x%x) %[([^%]]+)%]")
+    local title = id and ("[" .. addon:gsub(" %?$", "") .. "] " .. Cut(what or id, 80))
+    local head = GITHUB .. (title and ("&title=" .. Encode(title)) or "")
+        .. (what and ("&what=" .. Encode(Cut(what, 300))) or "") .. "&report="
+    local max = #report
+    local link = head .. Encode(report)
+    while #link > MAX_LINK and max > 200 do
+        max = max - 200
+        link = head .. Encode(Cut(report, max))
+    end
+    return link
+end
+
 local function Button(parent, text, width, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, 24)
@@ -499,7 +534,9 @@ end
 -- Tastaturfokus nur, wenn der Spieler kopieren will (focus) - sonst gehen Enter und Tasten ans Spiel
 local function Show(n, focus)
     current = math.max(1, math.min(n, #pages))
+    if share.panel then share.panel:Hide() end
     box:SetText(pages[current])
+    reportPage = pages[current]
     box:SetCursorPosition(0)
     if focus then box:SetFocus() end
     if box:HasFocus() then box:HighlightText() end
@@ -680,6 +717,7 @@ local function LiveUpdate()
         -- was gerade zu sehen ist, gilt als gelesen
         if BugCompassDB then BugCompassDB[showOther and "unreadOther" or "unread"] = 0 end
         UpdateBadge()
+        if share.panel and share.panel:IsShown() then return end -- Link-Ansicht nicht wegreißen
         Refresh(false, true)
     end)
 end
@@ -747,7 +785,7 @@ local function BuildMenu()
                 item = CreateFrame("Button", nil, self)
                 item:SetSize(212, 20)
                 item:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 20)
-                local glow = Paint(item, "HIGHLIGHT", COLOR.hover)
+                local glow = Paint(item, "HIGHLIGHT", { 1, 1, 1, 0.08 }) -- durchscheinend, sonst verdeckt er den Namen
                 glow:SetAllPoints()
                 item.label = Label(item, COLOR.text)
                 item.label:SetPoint("LEFT", 6, 0)
@@ -844,6 +882,25 @@ local function Build()
         UpdateUnmute()
     end)
     unmute:SetPoint("TOPRIGHT", -10, -35)
+    local function ShowLink(link, title, steps, inside)
+        share.url = link
+        share.title:SetText(title)
+        share.steps:SetText(steps)
+        share.inside:SetText(inside ~= "" and L.INSIDE or "")
+        share.preview:SetText(inside)
+        share.done:SetText("")
+        share.panel:Show()
+        share.edit:SetText(link)
+        share.edit:SetCursorPosition(0)
+        share.edit:SetFocus()
+        share.edit:HighlightText()
+    end
+    Button(frame, L.ONGITHUB, 150, function()
+        ShowLink(IssueLink(reportPage), L.GITHUBTITLE, L.GITHUBSTEPS, Readable(reportPage))
+    end):SetPoint("TOPRIGHT", -136, -6)
+    Button(frame, "CurseForge", 90, function()
+        ShowLink(CURSEFORGE, L.CFTITLE, L.CFSTEPS, "")
+    end):SetPoint("TOPRIGHT", -40, -6)
 
     local listPanel = CreateFrame("Frame", nil, frame)
     listPanel:SetPoint("TOPLEFT", 10, -66)
@@ -879,6 +936,68 @@ local function Build()
     box:SetScript("OnTextChanged", function(self, userInput)
         if userInput then self:SetText(pages[current]); self:HighlightText() end
     end)
+
+    local panel = CreateFrame("Frame", nil, textPanel)
+    panel:SetAllPoints()
+    panel:SetFrameLevel(textPanel:GetFrameLevel() + 10)
+    panel:EnableMouse(true)
+    panel:EnableMouseWheel(true)
+    Flat(panel, COLOR.surface)
+    share.panel = panel
+
+    local function Text(color, anchor, gap, template)
+        local fs = Label(panel, color, template)
+        fs:SetJustifyH("LEFT")
+        fs:SetJustifyV("TOP")
+        if anchor then
+            fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -gap)
+        else
+            fs:SetPoint("TOPLEFT", 12, -12)
+        end
+        fs:SetWidth(476)
+        return fs
+    end
+    share.title = Text(COLOR.accent, nil, 0, "GameFontNormal")
+    share.title:SetTextColor(unpack(COLOR.accent))
+    share.steps = Text(COLOR.text, share.title, 10)
+    share.steps:SetSpacing(4)
+
+    local field = CreateFrame("Frame", nil, panel)
+    field:SetPoint("TOPLEFT", share.steps, "BOTTOMLEFT", 0, -10)
+    field:SetSize(476, 26)
+    Flat(field, COLOR.raised)
+    local edit = CreateFrame("EditBox", nil, field)
+    edit:SetPoint("TOPLEFT", 8, -3)
+    edit:SetPoint("BOTTOMRIGHT", -8, 3)
+    edit:SetAutoFocus(false)
+    edit:SetFontObject("ChatFontSmall")
+    share.edit = edit
+    edit:SetScript("OnEscapePressed", function() panel:Hide() end)
+    edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    edit:SetScript("OnMouseUp", function(self) self:SetFocus() self:HighlightText() end)
+    edit:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(share.url)
+            self:HighlightText()
+        end
+    end)
+    edit:SetScript("OnKeyDown", function(self, key)
+        if key == "C" and IsControlKeyDown and IsControlKeyDown() and C_Timer then
+            C_Timer.After(0.2, function()
+                share.done:SetText(L.COPIED)
+                self:ClearFocus()
+            end)
+        end
+    end)
+
+    share.done = Text(COLOR.accent, field, 6)
+    share.done:SetHeight(14)
+    share.inside = Text(COLOR.muted, share.done, 8)
+    share.preview = Text(COLOR.muted, share.inside, 6)
+    share.preview:SetPoint("BOTTOM", panel, "BOTTOM", 0, 40)
+
+    Button(panel, L.BACK, 100, function() panel:Hide() end):SetPoint("BOTTOMRIGHT", -10, 10)
+    panel:Hide()
     scroll:SetScrollChild(box)
 
     -- Zeile zum Melden
