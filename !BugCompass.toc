@@ -3,7 +3,7 @@
 ## Notes: Collects Lua errors of CompassFamily and other add-ons as a report you can post on Discord.
 ## Notes-deDE: Sammelt Lua-Fehler von CompassFamily- und anderen Addons als Bericht zum Posten im Discord.
 ## Author: CompassFamilyDev
-## Version: 1.0.0
+## Version: 1.0.1
 ## X-Curse-Project-ID: 1900685
 ## SavedVariables: BugCompassDB
 ## OptionalDeps: !BugGrabber

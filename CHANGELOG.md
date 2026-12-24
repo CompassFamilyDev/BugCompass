@@ -1,5 +1,9 @@
 # BugCompass - Changelog
 
+## v1.0.1 (2026-12-24)
+
+- Report on GitHub with one link / Auf GitHub melden mit einem Link
+
 ## v1.0.0 (2026-12-24) – First release
 
 ### English

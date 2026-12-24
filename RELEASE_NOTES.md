@@ -1,3 +1,3 @@
-# BugCompass v1.0.0
+# BugCompass v1.0.1
 
-- First release / Erste Veröffentlichung
+- Report on GitHub with one link / Auf GitHub melden mit einem Link
