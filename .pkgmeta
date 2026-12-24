@@ -1,0 +1,11 @@
+package-as: "!BugCompass"
+
+ignore:
+  - README.md
+  - DESCRIPTION.md
+  - CHANGELOG.md
+  - tools
+
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown

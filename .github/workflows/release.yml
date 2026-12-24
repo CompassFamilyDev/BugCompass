@@ -1,0 +1,88 @@
+name: Release
+
+# Release:
+#  * von Hand: Actions -> Release -> Run workflow, patch / minor / major wählen.
+#    Der erste Release nimmt die Version aus der TOC, danach wird hochgezählt.
+#  * ein Tag v1.2.3, den du selbst pushst: genau diese Version.
+# Changelog = Commit-Nachrichten seit dem letzten Tag, geschrieben als "English || Deutsch".
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "patch = 1.0.x (Fehler) | minor = 1.x.0 (neue Funktion) | major = x.0.0 (großer Umbau)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      curseforge:
+        description: "Auf CurseForge hochladen? (aus = nur GitHub-Release, zum Testen)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Übersetzungen prüfen
+        run: python tools/check_locales.py
+
+      - name: Version setzen, Changelog schreiben, taggen
+        if: github.ref_type != 'tag'
+        run: |
+          set -e
+          LAST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          if [ -z "$LAST" ]; then
+            # erster Release: Version und RELEASE_NOTES.md gelten so, wie sie sind
+            V=$(sed -n 's/^## Version: *\([0-9.]*\).*/\1/p' '!BugCompass.toc')
+          else
+            if [ "$(git rev-list -n1 "$LAST")" = "$(git rev-parse HEAD)" ]; then
+              echo "::error::Seit $LAST hat sich nichts geändert."
+              exit 1
+            fi
+            IFS=. read -r MA MI PA <<< "${LAST#v}"
+            case "${{ inputs.bump }}" in
+              major) V="$((MA+1)).0.0" ;;
+              minor) V="$MA.$((MI+1)).0" ;;
+              *)     V="$MA.$MI.$((PA+1))" ;;
+            esac
+            sed -i "s/^## Version: [^\r]*/## Version: $V/" '!BugCompass.toc'
+            python tools/changelog.py "$V"
+            git config user.name "compassfamily-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add '!BugCompass.toc' CHANGELOG.md RELEASE_NOTES.md
+            git commit -m "Release $V"
+          fi
+          git tag "v$V"
+          git push origin HEAD "v$V"
+          echo "Neue Version: **$V**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Version aus dem Tag übernehmen
+        if: github.ref_type == 'tag'
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sed -i "s/^## Version: [^\r]*/## Version: $V/" '!BugCompass.toc'
+
+      - name: Paket bauen (CurseForge-Upload nur wenn gewählt)
+        uses: BigWigsMods/packager@v2
+        with:
+          # CurseForge-Projektnummer: Repo-Variable CF_PROJECT_ID, sonst die TOC-Zeile X-Curse-Project-ID
+          args: ${{ vars.CF_PROJECT_ID && format('-p {0}', vars.CF_PROJECT_ID) || '' }}
+        env:
+          CF_API_KEY: ${{ (github.event_name != 'workflow_dispatch' || inputs.curseforge) && secrets.CF_API_KEY || '' }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

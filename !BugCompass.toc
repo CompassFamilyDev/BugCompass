@@ -1,0 +1,17 @@
+## Interface: 120107, 50503, 20505, 16001, 11508
+## Title: BugCompass
+## Notes: Collects Lua errors of CompassFamily and other add-ons as a report you can post on Discord.
+## Notes-deDE: Sammelt Lua-Fehler von CompassFamily- und anderen Addons als Bericht zum Posten im Discord.
+## Author: CompassFamilyDev
+## Version: 1.0.0
+## SavedVariables: BugCompassDB
+## OptionalDeps: !BugGrabber
+## X-Copyright: Copyright (c) 2026 CompassFamilyDev. All Rights Reserved.
+## X-License: All Rights Reserved
+## Category: CompassFamily
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+## AddonCompartmentFunc: BugCompass_Toggle
+
+Locales\enUS.lua
+Locales\deDE.lua
+Core.lua
