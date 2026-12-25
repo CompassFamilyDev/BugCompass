@@ -1,5 +1,9 @@
 # BugCompass - Changelog
 
+## v1.0.2 (2026-12-25)
+
+- Report buttons only for CompassFamily / Melde-Knöpfe nur für CompassFamily
+
 ## v1.0.1 (2026-12-24)
 
 - Report on GitHub with one link / Auf GitHub melden mit einem Link
