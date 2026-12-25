@@ -385,7 +385,7 @@ local function Submit(addon, text, other)
     text = Plain(text or ""):match("^%s*(.-)%s*$")
     if text == "" then return false end
     Guard(function() Add("Report: " .. text, Context(), nil, addon or "General", other and "other" or true) end)
-    print("|cff4fc3f7BugCompass:|r " .. L.THANKS)
+    print("|cff4fc3f7BugCompass:|r " .. (other and L.THANKSOTHER or L.THANKS))
     return true
 end
 
@@ -702,6 +702,8 @@ Refresh = function(focus, keep)
     end
     Fill(entries)
     UpdateUnmute()
+    share.github:SetShown(not showOther)
+    share.curse:SetShown(not showOther)
     pages = Report(chosenEntries)
     Show(keep and current or 1, focus)
 end
@@ -895,12 +897,15 @@ local function Build()
         share.edit:SetFocus()
         share.edit:HighlightText()
     end
-    Button(frame, L.ONGITHUB, 150, function()
+    -- beide Knöpfe gelten nur für CompassFamily, im Reiter "Andere Addons" sind sie weg
+    share.github = Button(frame, L.ONGITHUB, 150, function()
         ShowLink(IssueLink(reportPage), L.GITHUBTITLE, L.GITHUBSTEPS, Readable(reportPage))
-    end):SetPoint("TOPRIGHT", -136, -6)
-    Button(frame, "CurseForge", 90, function()
+    end)
+    share.github:SetPoint("TOPRIGHT", -136, -6)
+    share.curse = Button(frame, "CurseForge", 90, function()
         ShowLink(CURSEFORGE, L.CFTITLE, L.CFSTEPS, "")
-    end):SetPoint("TOPRIGHT", -40, -6)
+    end)
+    share.curse:SetPoint("TOPRIGHT", -40, -6)
 
     local listPanel = CreateFrame("Frame", nil, frame)
     listPanel:SetPoint("TOPLEFT", 10, -66)

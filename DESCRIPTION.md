@@ -20,13 +20,14 @@ Part of the CompassFamily.
 - Hint when two add-ons appear in the same error
 - Report problems that cause no Lua error: choose the add-on and describe what happened; Shift+click links an item
 - Character and realm name are removed, local variables are not stored
+- **Report on GitHub with one link** (CompassFamily add-ons): copy it, paste it into your browser, and the form is already filled in (GitHub account needed)
 
 ### Stay tidy
 - List grouped by add-on, delete selected entries or all
 - Mute other add-ons or single errors with a right-click
 
 ### Good to know
-- Nothing is sent automatically. You copy the report and post it on Discord or GitHub.
+- Nothing is sent automatically. You copy and post yourself. Errors of CompassFamily go to GitHub, CurseForge comments or Discord; errors of other add-ons go to their authors.
 - Languages: English and German.
 - Works on its own or together with BugGrabber. With BugGrabber, errors with protected messages are not passed on and error floods are capped.
 - An error that stops BugCompass itself from loading cannot be collected.
@@ -51,13 +52,14 @@ Part of the CompassFamily.
 - Hinweis, wenn zwei Addons im selben Fehler vorkommen
 - Probleme ohne Lua-Fehler melden: Addon wählen und beschreiben; Shift+Klick verlinkt einen Gegenstand
 - Charakter- und Realmname werden entfernt, lokale Variablen nicht gespeichert
+- **Auf GitHub melden mit einem Link** (CompassFamily-Addons): kopieren, im Browser einfügen, und das Formular ist schon ausgefüllt (GitHub-Konto nötig)
 
 ### Ordnung halten
 - Liste nach Addon gruppiert, ausgewählte oder alle Einträge löschen
 - Fremde Addons oder einzelne Fehler per Rechtsklick stummschalten
 
 ### Gut zu wissen
-- Nichts wird automatisch verschickt. Du kopierst den Bericht und postest ihn im Discord oder auf GitHub.
+- Nichts wird automatisch verschickt. Du kopierst und postest selbst. Fehler der CompassFamily auf GitHub, in den CurseForge-Kommentaren oder im Discord; Fehler fremder Addons an deren Autoren.
 - Sprachen: Englisch und Deutsch.
 - Läuft allein oder zusammen mit BugGrabber. Mit BugGrabber werden Fehler mit geschützter Meldung nicht weitergegeben und Fehlerfluten begrenzt.
 - Ein Fehler, der BugCompass selbst am Laden hindert, kann nicht gesammelt werden.

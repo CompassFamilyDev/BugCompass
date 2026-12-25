@@ -36,3 +36,4 @@ L.CFSTEPS = "1. Press Ctrl+C and open the page in your browser\n2. Come back, cl
 L.INSIDE = "This is what the link contains:"
 L.COPIED = "Copied! Now paste it into your browser."
 L.BACK = "Back"
+L.THANKSOTHER = "Report saved. Copy it from /bugc and send it to the author of that add-on."

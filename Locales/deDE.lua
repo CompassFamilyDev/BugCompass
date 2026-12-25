@@ -35,3 +35,4 @@ L.CFSTEPS = "1. Strg+C drücken und die Seite im Browser öffnen\n2. Zurück ins
 L.INSIDE = "Das steckt im Link:"
 L.COPIED = "Kopiert! Jetzt im Browser einfügen."
 L.BACK = "Zurück"
+L.THANKSOTHER = "Meldung gespeichert. Mit /bugc kopieren und an den Autor des Addons schicken."
