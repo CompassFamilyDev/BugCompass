@@ -1,3 +1,3 @@
-# BugCompass v1.0.2
+# BugCompass v1.1.0
 
-- Report buttons only for CompassFamily / Melde-Knöpfe nur für CompassFamily
+- Session switch, 14-day cleanup, report buttons only for CompassFamily / Sitzungsumschaltung, Aufräumen nach 14 Tagen, Melde-Knöpfe nur für CompassFamily
