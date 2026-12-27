@@ -21,6 +21,8 @@ World of Warcraft: Midnight · Retail
 - Mute other add-ons or single errors with a right-click; muted entries are listed and restored with a click
 - Short report with game version, language and the affected add-on with its version, split into Discord-sized pages
 - Repeated errors are counted instead of listed again
+- Switch between current session, previous session and all errors (a reload starts a new session)
+- Errors that have not occurred for 14 days are removed automatically
 - Shift-click an item into the report box; the report shows its name and item ID
 - CompassFamily tab: "Report on GitHub" gives you one link with the report already filled in; a CurseForge button shows the comments page. Errors of other add-ons belong to their authors, so these buttons are hidden there
 - English and German

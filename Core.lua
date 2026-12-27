@@ -182,6 +182,31 @@ local function Notify(addon, also)
 end
 
 -- replay = nachträglich aus BugGrabbers Liste gelesen (wird nicht gebremst)
+-- Sitzung = von Login/Reload zu Login/Reload; umschaltbar: aktuelle, vorherige, alle
+local session, view = 1, "now"
+local VIEWS = { "now", "prev", "all" }
+local function Old(e) return e.session ~= session end
+
+-- was so lange nicht mehr aufgetreten ist, fliegt beim Laden raus
+local KEEP_DAYS = 14
+local function Expire(list)
+    if not time then return end
+    local now = time()
+    for i = #list, 1, -1 do
+        local e = list[i]
+        if not e.at then
+            e.at = now -- aus älteren Versionen ohne Zeitstempel: Frist beginnt jetzt
+        elseif now - e.at > KEEP_DAYS * 86400 then
+            table.remove(list, i)
+        end
+    end
+end
+local function InView(e, which)
+    if which == "all" then return true end
+    if which == "prev" then return e.session == session - 1 end
+    return not Old(e)
+end
+
 local function Add(msg, stack, replay, owner, manual)
     msg = msg:gsub("^%u+_ERROR: ", "")
     owner = owner or Owner(msg, stack)
@@ -210,18 +235,27 @@ local function Add(msg, stack, replay, owner, manual)
     msg = Cut(Scrub(msg), MAX_MSG)
     local key = owner .. "|" .. msg
     if list == external and not manual and ((muted["a:" .. owner] and not ours) or muted["e:" .. key]) then return end
-    for _, e in ipairs(list) do
+    local entry
+    for i, e in ipairs(list) do
         if e.key == key then
-            e.count = e.count + 1
+            e.total = (e.total or e.count) + 1
             e.version = Meta(owner, "Version") or e.version
             e.time = date("%d.%m. %H:%M")
+            e.at = time and time()
             e.before = Before()
-            Changed()
-            return
+            if not Old(e) then
+                e.count = e.count + 1
+                Changed()
+                return
+            end
+            -- aus einer früheren Sitzung: wieder neu, zählt von vorn und meldet sich
+            e.count, e.session, entry = 1, session, e
+            table.remove(list, i)
+            break
         end
     end
-    list[#list + 1] = { key = key, addon = owner, version = Meta(owner, "Version") or "?",
-        msg = msg, stack = Scrub(Trim(stack)), count = 1, time = date("%d.%m. %H:%M"),
+    list[#list + 1] = entry or { key = key, addon = owner, version = Meta(owner, "Version") or "?",
+        msg = msg, stack = Scrub(Trim(stack)), count = 1, total = 1, time = date("%d.%m. %H:%M"), at = time and time(), session = session,
         id = ID(owner, msg), before = Before(), also = also, ours = list == external and ours or nil }
     while #list > MAX_ERRORS do table.remove(list, 1) end
     if not manual then
@@ -332,8 +366,10 @@ end
 local function Block(e)
     local conflict = e.also and ("\nPossible conflict: " .. e.addon .. " + " .. e.also) or ""
     local before = (e.before and e.before ~= "") and ("\nBefore: " .. e.before) or ""
-    local text = Cut(("%s [%s %s] x%d, %s\n%s%s%s\n%s"):format(e.id or ID(e.addon, e.msg), e.addon, e.version,
-        e.count, e.time, e.msg, conflict, before, e.stack), 1400)
+    local count = "x" .. e.count .. ((e.total or e.count) > e.count and (" (" .. e.total .. " total)") or "")
+    local when = e.time .. (Old(e) and " (earlier session)" or "")
+    local text = Cut(("%s [%s %s] %s, %s\n%s%s%s\n%s"):format(e.id or ID(e.addon, e.msg), e.addon, e.version,
+        count, when, e.msg, conflict, before, e.stack), 1400)
     return "```\n" .. text .. "\n```\n"
 end
 
@@ -635,15 +671,6 @@ end
 
 -- Liste links: Alles, dann je Addon eine Überschrift mit Anzahl und darunter die Fehler
 local function Fill(entries)
-    local order, groups = {}, {}
-    for i = #entries, 1, -1 do
-        local e = entries[i]
-        if not groups[e.addon] then
-            groups[e.addon] = {}
-            order[#order + 1] = e.addon
-        end
-        table.insert(groups[e.addon], e)
-    end
     local n = 0
     local function Line(text, addon, key, selected, keys)
         n = n + 1
@@ -660,13 +687,25 @@ local function Fill(entries)
         for _, e in ipairs(list) do out[#out + 1] = e.key end
         return out
     end
+    -- nach Addon gruppiert, neueste zuerst
+    local order, groups = {}, {}
+    for i = #entries, 1, -1 do
+        local e = entries[i]
+        if not groups[e.addon] then
+            groups[e.addon] = {}
+            order[#order + 1] = e.addon
+        end
+        table.insert(groups[e.addon], e)
+    end
     Line(("%s (%d)"):format(L.ALL, #entries), nil, nil, picked == nil, Keys(entries))
     for _, addon in ipairs(order) do
         local list = groups[addon]
         Line(("|cff4fc3f7%s|r  |cff8f99a6%d|r"):format(addon, #list), addon, nil, picked and picked.addon == addon, Keys(list))
         for _, e in ipairs(list) do
             local short = e.msg:gsub("^.-%.lua[%]\"']*:%d+:%s*", ""):gsub("|", "||")
-            Line(("   %s|cff8f99a6%dx|r %s"):format(e.also and "|cffff9933!|r " or "", e.count, short), nil, e.key,
+            -- unter "Alle" steht bei früheren Sitzungen das Datum davor
+            local day = (view == "all" and Old(e)) and (e.time:sub(1, 6) .. " ") or ""
+            Line(("   %s|cff8f99a6%s%dx|r %s"):format(e.also and "|cffff9933!|r " or "", day, e.count, short), nil, e.key,
                 picked and picked.key == e.key, { e.key })
         end
     end
@@ -692,19 +731,31 @@ local function Fill(entries)
 end
 
 Refresh = function(focus, keep)
-    local entries = Entries(showOther)
-    local chosenEntries = entries
-    if picked then
-        chosenEntries = {}
-        for _, e in ipairs(entries) do
-            if e.addon == picked.addon or e.key == picked.key then chosenEntries[#chosenEntries + 1] = e end
+    local all, entries, counts = Entries(showOther), {}, {}
+    for _, which in ipairs(VIEWS) do counts[which] = 0 end
+    for _, e in ipairs(all) do
+        for _, which in ipairs(VIEWS) do
+            if InView(e, which) then counts[which] = counts[which] + 1 end
         end
+        if InView(e, view) then entries[#entries + 1] = e end
     end
+    for _, which in ipairs(VIEWS) do
+        local tab = share.views[which]
+        tab.label:SetText(("%s (%d)"):format(tab.name, counts[which]))
+        tab.line:SetShown(which == view)
+        tab.label:SetTextColor(unpack(which == view and COLOR.text or COLOR.muted))
+    end
+    local chosenEntries = {}
+    for _, e in ipairs(entries) do
+        if picked and (e.addon == picked.addon or e.key == picked.key) then chosenEntries[#chosenEntries + 1] = e end
+    end
+    if #chosenEntries == 0 then picked, chosenEntries = nil, entries end
     Fill(entries)
     UpdateUnmute()
     share.github:SetShown(not showOther)
     share.curse:SetShown(not showOther)
     pages = Report(chosenEntries)
+    if #entries == 0 and #all > 0 then pages = { view == "prev" and L.EMPTYPREV or L.EMPTYNOW } end
     Show(keep and current or 1, focus)
 end
 
@@ -717,7 +768,7 @@ local function LiveUpdate()
         waiting = false
         if not frame:IsShown() then return end
         -- was gerade zu sehen ist, gilt als gelesen
-        if BugCompassDB then BugCompassDB[showOther and "unreadOther" or "unread"] = 0 end
+        if BugCompassDB and view ~= "prev" then BugCompassDB[showOther and "unreadOther" or "unread"] = 0 end
         UpdateBadge()
         if share.panel and share.panel:IsShown() then return end -- Link-Ansicht nicht wegreißen
         Refresh(false, true)
@@ -864,7 +915,7 @@ local function Build()
 
     local function TabButton(text, x, other)
         local b = CreateFrame("Button", nil, frame)
-        b:SetSize(150, 26)
+        b:SetSize(130, 26)
         b:SetPoint("TOPLEFT", x, -34)
         b.label = Label(b, COLOR.muted, "GameFontHighlight")
         b.label:SetPoint("CENTER")
@@ -877,7 +928,21 @@ local function Build()
         return b
     end
     tabOwn = TabButton("CompassFamily", 10, false)
-    tabOther = TabButton(L.OTHERS, 164, true)
+    tabOther = TabButton(L.OTHERS, 144, true)
+    share.views = {}
+    -- feste Breiten, auch für vierstellige Zahlen; rechts daneben sitzt "Stumm aufheben" (ab 570)
+    local spot = { { 288, 94 }, { 384, 108 }, { 494, 74 } }
+    for i, which in ipairs(VIEWS) do
+        local b = TabButton("", spot[i][1], false)
+        b:SetSize(spot[i][2], 26)
+        b.name = ({ now = L.VIEWNOW, prev = L.VIEWPREV, all = L.VIEWALL })[which]
+        b:SetScript("OnClick", function()
+            view, picked = which, nil
+            wipe(checked) -- nichts Unsichtbares mitlöschen
+            Refresh()
+        end)
+        share.views[which] = b
+    end
     unmute = Button(frame, L.UNMUTE, 180, function()
         wipe(muted)
         Say(L.UNMUTED)
@@ -1025,6 +1090,7 @@ local function Build()
     input:SetScript("OnTextChanged", function(self) ask:SetShown(self:GetText() == "") end)
     local function Send()
         if Submit(chosen, input:GetText(), showOther) then
+            view = "now"
             input:SetText("")
             Tab(showOther)
         end
@@ -1057,6 +1123,7 @@ end
 function BugCompass_Toggle()
     if not frame then Build() end
     if frame:IsShown() then frame:Hide() return end
+    view = "now"
     frame:Show()
     -- direkt den Reiter mit neuen Fehlern zeigen
     local db = BugCompassDB or {}
@@ -1173,20 +1240,36 @@ events:SetScript("OnEvent", function(_, event, name, func)
     if event == "ADDON_LOADED" then
         if name ~= ADDON then return end
         BugCompassDB = type(BugCompassDB) == "table" and BugCompassDB or {}
-        local early = errors
-        errors = type(BugCompassDB.errors) == "table" and BugCompassDB.errors or {}
-        BugCompassDB.errors = errors
-        for _, e in ipairs(early) do errors[#errors + 1] = e end
-        while #errors > MAX_ERRORS do table.remove(errors, 1) end
-        local earlyOther = external
-        external = type(BugCompassDB.external) == "table" and BugCompassDB.external or {}
-        BugCompassDB.external = external
+        session = (tonumber(BugCompassDB.session) or 0) + 1
+        BugCompassDB.session = session
+        -- was schon vor dem Laden gesammelt wurde, gehört zu dieser Sitzung
+        local function Merge(saved, early, keep)
+            for _, e in ipairs(early) do
+                if not keep or keep(e) then
+                    e.session = session
+                    for i = #saved, 1, -1 do
+                        if saved[i].key == e.key then
+                            e.total = (saved[i].total or saved[i].count) + e.count
+                            table.remove(saved, i)
+                        end
+                    end
+                    saved[#saved + 1] = e
+                end
+            end
+            while #saved > MAX_ERRORS do table.remove(saved, 1) end
+            return saved
+        end
+        local early, earlyOther = errors, external
         muted = type(BugCompassDB.muted) == "table" and BugCompassDB.muted or {}
         BugCompassDB.muted = muted
-        for _, e in ipairs(earlyOther) do
-            if (e.ours or not muted["a:" .. e.addon]) and not muted["e:" .. e.key] then external[#external + 1] = e end
-        end
-        while #external > MAX_ERRORS do table.remove(external, 1) end
+        errors = Merge(type(BugCompassDB.errors) == "table" and BugCompassDB.errors or {}, early)
+        BugCompassDB.errors = errors
+        external = Merge(type(BugCompassDB.external) == "table" and BugCompassDB.external or {}, earlyOther, function(e)
+            return (e.ours or not muted["a:" .. e.addon]) and not muted["e:" .. e.key]
+        end)
+        BugCompassDB.external = external
+        Expire(errors)
+        Expire(external)
         ConnectGrabber()
     elseif event == "PLAYER_LOGIN" then
         BuildMini()

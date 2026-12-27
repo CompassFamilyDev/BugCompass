@@ -24,6 +24,8 @@ Part of the CompassFamily.
 
 ### Stay tidy
 - List grouped by add-on, delete selected entries or all
+- Switch between current session, previous session and all errors
+- Errors that have not occurred for 14 days are removed automatically
 - Mute other add-ons or single errors with a right-click
 
 ### Good to know
@@ -56,6 +58,8 @@ Part of the CompassFamily.
 
 ### Ordnung halten
 - Liste nach Addon gruppiert, ausgewählte oder alle Einträge löschen
+- Umschalten zwischen aktueller Sitzung, vorheriger Sitzung und allen Fehlern
+- Fehler, die 14 Tage nicht mehr aufgetreten sind, werden automatisch entfernt
 - Fremde Addons oder einzelne Fehler per Rechtsklick stummschalten
 
 ### Gut zu wissen
