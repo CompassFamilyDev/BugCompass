@@ -89,11 +89,20 @@ local function PathName(line)
 end
 
 -- Zuerst zählt der Pfad in der Meldung, sonst der oberste eigene Frame im Stack
+-- "... (execution tainted by 'X')": das Spiel nennt den Verursacher selbst, die Datei ist oft von Blizzard
+local function Tainted(msg)
+    return msg:match("tainted by ['\"]([^'\"]+)['\"]")
+end
+
 local function Owner(msg, stack)
     local path = msg:match("^%[?@?([^:\n]-%.lua)") or msg:match("^%[?@?([^:\n]-%.xml)")
     if path then
         local own = OurSegment(path)
         if own then return own end
+    end
+    local by = Tainted(msg)
+    if by then return OURS[by] and by or nil end
+    if path then
         -- Fehler liegt eindeutig in einem fremden Addon
         local name = PathName(msg)
         if name and not name:find("^Blizzard_") then return nil end
@@ -114,6 +123,8 @@ end
 
 -- Name eines fremden Addons aus Meldung oder Stack
 local function Foreign(msg, stack)
+    local by = Tainted(msg)
+    if by then return by end
     local found = PathName(msg)
     if found and not found:find("^Blizzard_") then return found end
     local blizzard = found
@@ -1270,6 +1281,18 @@ events:SetScript("OnEvent", function(_, event, name, func)
         BugCompassDB.external = external
         Expire(errors)
         Expire(external)
+        -- früher unter "Andere Addons" abgelegt, obwohl das Spiel eines von euren nennt
+        for i = #external, 1, -1 do
+            local e = external[i]
+            local by = Tainted(e.msg)
+            if by and OURS[by] then
+                table.remove(external, i)
+                e.addon, e.version, e.ours = by, Meta(by, "Version") or "?", nil
+                e.id, e.key = ID(by, e.msg), by .. "|" .. e.msg
+                errors[#errors + 1] = e
+            end
+        end
+        while #errors > MAX_ERRORS do table.remove(errors, 1) end
         ConnectGrabber()
     elseif event == "PLAYER_LOGIN" then
         BuildMini()
