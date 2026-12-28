@@ -1,3 +1,3 @@
-# BugCompass v1.1.0
+# BugCompass v1.1.1
 
-- Session switch, 14-day cleanup, report buttons only for CompassFamily / Sitzungsumschaltung, Aufräumen nach 14 Tagen, Melde-Knöpfe nur für CompassFamily
+- Assign errors to the add-on named by the game / Fehler dem Addon zuordnen, das das Spiel nennt
